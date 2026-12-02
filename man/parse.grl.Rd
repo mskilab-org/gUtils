@@ -7,7 +7,7 @@
 parse.grl(x, seqlengths = hg_seqlengths(), meta = NULL)
 }
 \arguments{
-\item{x}{character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges}
+\item{x}{character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-] or chr:start-end:[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges}
 
 \item{seqlengths}{named integer vector representing genome (default = hg_seqlengths())}
 }
@@ -15,7 +15,7 @@ parse.grl(x, seqlengths = hg_seqlengths(), meta = NULL)
 GRangesList parsed from IGV-/UCSC-style strings
 }
 \description{
-Quick function to parse \code{GRangesList} from character vector IGV / UCSC style strings of format gr1;gr2;gr3 where each gr is of format chr:start-end[+/-]
+Quick function to parse \code{GRangesList} from character vector IGV / UCSC style strings of format gr1;gr2;gr3 where each gr is of format chr:start-end[+/-]\n\nThe strand may be appended directly (chr1:100-200+) or separated from the coordinates by a delimiter (chr1:100-200:+).
 }
 \author{
 Marcin Imielinski

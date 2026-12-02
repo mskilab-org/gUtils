@@ -1435,6 +1435,24 @@ test_that("parse.grl", {
     expect_equal(width(grl_example[[2]][1]), 3000001)
     expect_equal(width(grl_example[[2]][2]), 79)
 
+    ## strand separated from the coordinates by a delimiter (chr1:100-200:+, chr2:100-200:-)
+    ## used to be read as a bare chromosome and silently expanded to the whole chromosome
+    sl = c(chr1 = 249250621, chr2 = 243199373)
+    grl_sep = parse.grl(c('chr1:36568608-36569851:+', 'chr2:100-200:-;chr1:1000-2000:+'), seqlengths = sl)
+    expect_equal(length(grl_sep), 2)
+    expect_equal(as.character(seqnames(grl_sep[[1]])), 'chr1')
+    expect_equal(start(grl_sep[[1]]), 36568608L)
+    expect_equal(end(grl_sep[[1]]), 36569851L)
+    expect_equal(as.character(strand(grl_sep[[1]])), '+')
+    expect_equal(as.character(seqnames(grl_sep[[2]])), c('chr2', 'chr1'))
+    expect_equal(start(grl_sep[[2]]), c(100L, 1000L))
+    expect_equal(end(grl_sep[[2]]), c(200L, 2000L))
+    expect_equal(as.character(strand(grl_sep[[2]])), c('-', '+'))
+
+    ## both spellings of the strand give the same ranges
+    expect_equal(parse.grl('chr1:1e6-5e6+', seqlengths = sl), parse.grl('chr1:1e6-5e6:+', seqlengths = sl))
+    expect_equal(parse.gr('chr1:1e6-5e6-', seqlengths = sl), parse.gr('chr1:1e6-5e6:-', seqlengths = sl))
+
 })
 
 

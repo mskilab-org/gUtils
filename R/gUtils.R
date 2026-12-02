@@ -4329,7 +4329,9 @@ parse.gr = function(...)
 #'
 #' Quick function to parse \code{GRangesList} from character vector IGV / UCSC style strings of format gr1;gr2;gr3 where each gr is of format chr:start-end[+/-]
 #'
-#' @param x  character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges
+#' The strand may be appended directly (chr1:100-200+) or separated from the coordinates by a delimiter (chr1:100-200:+).
+#'
+#' @param x  character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-] or chr:start-end:[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges
 #' @param seqlengths named integer vector representing genome (default = hg_seqlengths())
 #' @author Marcin Imielinski
 #' @return GRangesList parsed from IGV-/UCSC-style strings
@@ -4342,7 +4344,10 @@ parse.grl = function(x, seqlengths = hg_seqlengths(), meta = NULL)
     tmp.u = gsub('\\,', '', tmp.u)
     tmp.id = rep(1:length(tmp), sapply(tmp, length))
     str = gsub('.*([\\+\\-])$','\\1', tmp.u)
-    spl = strsplit(tmp.u, "[\\-\\+\\:]", perl = T)
+    ## strand is already captured in str, so strip it before splitting: a trailing strand
+    ## separated from the coordinates by a delimiter (chr1:100-200:+) otherwise leaves an
+    ## empty last field and the string gets mistaken for a bare chromosome
+    spl = strsplit(sub('[\\+\\-]$', '', tmp.u), "[\\-\\+\\:]", perl = T)
 
     if (any(ix <- sapply(spl, length)==2)){
         spl[ix] = lapply(which(ix), function(x) spl[[x]][c(1:2,2)])
