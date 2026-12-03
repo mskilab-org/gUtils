@@ -3058,6 +3058,9 @@ gr.reduce = function(..., by = NULL, ignore.strand = TRUE, span = FALSE) {
     input = do.call(grbind, list(...))
     if (length(input)==0)
         return(input)
+    ## keep the input seqinfo: the gr2dt / seg2gr round trip below infers each
+    ## seqlength from the reduced ends, ie shrinking every seqlevel (gTrack#21)
+    input.seqinfo = seqinfo(input)
     input.meta = values(input)
     if (is.null(by))
         values(input) = data.frame(i = 1:length(input), bykey = 1)
@@ -3080,6 +3083,12 @@ gr.reduce = function(..., by = NULL, ignore.strand = TRUE, span = FALSE) {
     }
 
     values(out) = input.meta[out$i, , drop = FALSE]
+
+    ## restore seqlengths, genome and isCircular of the input seqlevels we kept
+    ## (seqlengths of NA seqlevels stay NA rather than being invented from the ends)
+    si = input.seqinfo[seqlevels(out)]
+    seqlengths(si) = seqlengths(input.seqinfo)[seqlevels(out)]
+    seqinfo(out) = si
 
     return(out)
 }
