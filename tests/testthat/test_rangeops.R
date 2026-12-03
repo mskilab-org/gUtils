@@ -389,6 +389,51 @@ test_that('grl.reduce', {
 
 
 
+test_that("gr.reduce keeps the input seqlengths", {
+
+    ## gTrack#21: gr.reduce used to infer each seqlength from the reduced ends
+    gr = GRanges(c("chr1", "chr1", "chr2"), IRanges(c(1, 100, 5), c(50, 150, 10)),
+                 seqlengths = c(chr1 = 1000, chr2 = 2000))
+    red = gr.reduce(gr)
+    expect_equal(length(red), 3)
+    expect_equal(start(red), c(1, 100, 5))
+    expect_equal(end(red), c(50, 150, 10))
+    expect_equal(seqlengths(red), c(chr1 = 1000, chr2 = 2000))
+
+    ## overlapping ranges collapse, chr1 is still 1000 long
+    red2 = gr.reduce(GRanges(c("chr1", "chr1"), IRanges(c(1, 40), c(50, 80)),
+                             seqlengths = c(chr1 = 1000)))
+    expect_equal(length(red2), 1)
+    expect_equal(end(red2), 80L)
+    expect_equal(seqlengths(red2), c(chr1 = 1000))
+
+    ## genome / isCircular of the kept seqlevels are kept too
+    gr.genome = GRanges(c("chr1", "chr2"), IRanges(c(1, 5), c(50, 10)),
+                        seqinfo = Seqinfo(c("chr1", "chr2"), seqlengths = c(1000, 2000),
+                                          genome = "hg19"))
+    expect_equal(genome(gr.reduce(gr.genome)), c(chr1 = "hg19", chr2 = "hg19"))
+
+    ## unknown (NA) seqlengths are not invented from the reduced ends
+    gr.na = GRanges(c("chr1", "chr1"), IRanges(c(1, 100), c(50, 150)))
+    expect_true(is.na(seqlengths(gr.reduce(gr.na))))
+
+    ## the by / span / ignore.strand branches reduce as before
+    gr.by = GRanges(1, IRanges(c(1, 100, 300), c(50, 150, 400)), strand = c("+", "+", "-"),
+                    seqlengths = c("1" = 1e6))
+    values(gr.by)$grp = c("a", "a", "b")
+    expect_equal(length(gr.reduce(gr.by, by = "grp")), 3)
+    expect_equal(width(gr.reduce(gr.by, by = "grp", span = TRUE)), c(150L, 101L))
+    expect_equal(length(gr.reduce(gr.by, ignore.strand = FALSE)), 3)
+    expect_equal(seqlengths(gr.reduce(gr.by, by = "grp", span = TRUE)), c("1" = 1e6))
+
+    ## bundled hg19 data: a reduced gene set is still chr1..chrY long
+    expect_equal(seqlengths(gr.reduce(example_genes))[1], seqlengths(example_genes)[1])
+
+})
+
+
+
+
 test_that("grl.string", {
 
     expect_that(nchar(names(grl.string(grl.hiC[1:5])[1])) > 0, is_true())
