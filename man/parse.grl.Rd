@@ -7,7 +7,7 @@
 parse.grl(x, seqlengths = hg_seqlengths(), meta = NULL)
 }
 \arguments{
-\item{x}{character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges}
+\item{x}{character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges.  The strand may also be separated from the coordinates by a colon (chr:start-end:[+-], as eg written by narrowPeak / bed exports)}
 
 \item{seqlengths}{named integer vector representing genome (default = hg_seqlengths())}
 }

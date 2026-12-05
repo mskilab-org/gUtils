@@ -4329,7 +4329,7 @@ parse.gr = function(...)
 #'
 #' Quick function to parse \code{GRangesList} from character vector IGV / UCSC style strings of format gr1;gr2;gr3 where each gr is of format chr:start-end[+/-]
 #'
-#' @param x  character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges
+#' @param x  character vector representing a GRangesList with UCSC style coordinates (chr:start-end[+-]) representing a [signed] Granges and  ";" separators within each item of x separating individaul each GRAnges.  The strand may also be separated from the coordinates by a colon (chr:start-end:[+-], as eg written by narrowPeak / bed exports)
 #' @param seqlengths named integer vector representing genome (default = hg_seqlengths())
 #' @author Marcin Imielinski
 #' @return GRangesList parsed from IGV-/UCSC-style strings
@@ -4341,6 +4341,13 @@ parse.grl = function(x, seqlengths = hg_seqlengths(), meta = NULL)
     tmp.u = unlist(tmp)
     tmp.u = gsub('\\,', '', tmp.u)
     tmp.id = rep(1:length(tmp), sapply(tmp, length))
+    ## a strand separated from the coordinates by a colon (chr:start-end:+ / chr:start-end:-) is
+    ## folded into the trailing +/- that the rest of this parser expects: the colon leaves an extra
+    ## empty field, so the string has 4 components instead of 3, misses the chr:start-end branch
+    ## below, and is read as a whole chromosome coordinate (silently expanding the range).  A
+    ## chromosome only coordinate with a strand (chr1:+ / chr1:100:+) loses its empty field instead
+    ## and fails with "'start' or 'end' cannot contain NAs".
+    tmp.u = sub(':\\s*([\\+\\-])\\s*$', '\\1', tmp.u)
     str = gsub('.*([\\+\\-])$','\\1', tmp.u)
     spl = strsplit(tmp.u, "[\\-\\+\\:]", perl = T)
 
