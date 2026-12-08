@@ -4095,10 +4095,12 @@ setMethod("%$$%", signature(x = "GRanges"), function(x, y) {
 #' %*% in gUtils
 #' 
 #' %*% is not available as an S4 Generic
-#' because it is an R primitive.
-#' 
-#' @export
-`%*%` <- base::`%*%`
+#' because it is an R primitive, and an S4 method alone is enough:
+#' assigning base::`%*%` to a namespace binding first makes the implicit
+#' generic fall back to a deferred default marker that never resolves, so
+#' every plain `x %*% y` (matrix multiplication) then returns that marker
+#' instead of the product, in gUtils and in every package importing it.
+#' @noRd
 
 #' @name %*%
 #' @title Metadata join with coordinates as keys (wrapper to \code{\link{gr.findoverlaps}})
