@@ -662,6 +662,34 @@ test_that("grl.unlist", {
 
 
 
+test_that("grl.unlist with a GRangesList field that clashes with an element field", {
+
+    grl = GRangesList(GRanges('1:1-10', cn = 1L), GRanges('2:5-20', cn = 2L))
+    values(grl)$cn = c(100L, 200L)
+
+    gg = grl.unlist(grl)
+
+    ## element fields keep their names, the GRangesList level copy is suffixed
+    expect_equal(names(mcols(gg)), c('cn.grl', 'cn', 'grl.ix', 'grl.iix'))
+    expect_false(any(duplicated(names(mcols(gg)))))
+    expect_equal(as.integer(gg$cn), c(1L, 2L))
+    expect_equal(as.integer(gg$cn.grl), c(100L, 200L))
+
+    ## annotating the unlisted form and splitting back hits the element's own field
+    gg$cn = gg$cn + 10L
+    grl.annot = split(gg, gg$grl.ix)
+    expect_equal(as.integer(unlist(lapply(grl.annot, function(x) mcols(x)$cn))), c(11L, 12L))
+
+    ## no clash: output names and order are untouched
+    grl2 = GRangesList(GRanges('1:1-10', ct = 1L), GRanges('2:5-20', ct = 2L))
+    values(grl2)$cn = c(100L, 200L)
+    expect_equal(names(mcols(grl.unlist(grl2))), c('cn', 'ct', 'grl.ix', 'grl.iix'))
+
+})
+
+
+
+
 test_that("grl.pivot", {
 
     gg <- grl.pivot(grl.hiC)

@@ -2348,6 +2348,12 @@ grl.in = function(grl, windows, some = FALSE, only = FALSE, logical = TRUE, exac
 #'
 #' In this way, \code{grl.unlist} is reversible, while \code{BiocGenerics::unlist} is not.
 #'
+#' If a \code{GRangesList}-level field has the same name as a field of its elements
+#' (e.g. both carry a \code{cn}), the element's field keeps its name and the
+#' \code{GRangesList}-level copy is suffixed with \code{.grl}. Names are therefore
+#' preserved for the element fields, which is what \code{grl.unlist} output is
+#' usually annotated on before splitting back to a \code{GRangesList}.
+#'
 #' @param grl \code{GRangeList} object to unlist
 #' @param use.group \code{logical} force grl.unlist to use the "group" field for setting grl.ix. By default, grl.unlist would first try to use the "element", but if the input GRangesList contains a GRanges with a field that starts with the substring "element" then grl.unlist would fail.
 #' @return \code{GRanges} with added metadata fields \code{grl.ix} and \code{grl.iix}.
@@ -2388,7 +2394,17 @@ grl.unlist = function(grl, use.group = FALSE)
     out$grl.iix = as.integer(unlist(sapply(tmp$lengths, function(x) 1:x)))
 
     tryCatch({
-        values(out) = BiocGenerics::cbind(values(grl)[out$grl.ix, nm, drop = FALSE], values(out))
+        grl.meta = values(grl)[out$grl.ix, nm, drop = FALSE]
+        ## a GRangesList-level field sharing its name with an element field would
+        ## otherwise bind as two identically named columns (issue #15), so that
+        ## the element's own field is only reachable by position
+        dup.nm = intersect(names(grl.meta), names(values(out)))
+        if (length(dup.nm)){
+            dup.ix = match(dup.nm, names(grl.meta))
+            uniq.nm = make.unique(c(names(values(out)), names(grl.meta)[-dup.ix], paste0(dup.nm, '.grl')))
+            names(grl.meta)[dup.ix] = uniq.nm[(length(uniq.nm) - length(dup.nm) + 1):length(uniq.nm)]
+        }
+        values(out) = BiocGenerics::cbind(grl.meta, values(out))
         },
         error = function(e){
             message('An error occured. This could occur if you have a field name in your input GRangesList that starts with "element". If this is indeed the case then please set the flag use.group to TRUE.')
