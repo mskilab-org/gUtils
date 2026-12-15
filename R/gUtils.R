@@ -3365,7 +3365,7 @@ gr.collapse = function(gr, pad = 1)
 #' @param max.slice max slice of query to match at a time
 #' @param verbose whether to give verbose outputx
 #' @param ... Additional arguments to be passed along to \code{\link{gr.findoverlaps}}.
-#' @return Vector of length = \code{length(query)} with subject indices of *first* subject in query, or NA if none found.
+#' @return integer vector of length = \code{length(query)} with subject indices of *first* subject in query, or \code{NA} if none found.
 #' This behavior is different from \code{\link{gr.findoverlaps}}, which will
 #' return *all* indicies of subject in query (in the case of one query overlaps with multiple subject)
 #' ... = additional args for findOverlaps (IRanges version)
@@ -3373,17 +3373,27 @@ gr.collapse = function(gr, pad = 1)
 #' @export
 gr.match = function(query, subject, max.slice = Inf, verbose = FALSE, ...)
 {
+    ## nothing can match when query and subject share no seqlevels, so say so up
+    ## front: gr.findoverlaps would warn (once per slice when max.slice is set)
+    ## about the Seqinfo merge having no sequence levels in common, and would be
+    ## handed empty query slices whose subject is disjoint
+    qseq = seqlevels(query)
+    sseq = seqlevels(subject)
+    if (length(qseq) && length(sseq) && !length(intersect(qseq, sseq)))
+        return(rep(NA_integer_, length(query)))
 
     if (length(query)>max.slice)
     {
         ix.l = split(1:length(query), ceiling(as.numeric((1:length(query)/max.slice))))
-        return(do.call('c', parallel::mclapply(ix.l, function(ix) {
+        ## unname: the slices are named by split(), and those names would
+        ## otherwise distinguish the sliced output from the sequential one
+        return(unname(do.call('c', parallel::mclapply(ix.l, function(ix) {
             if (verbose){
                 cat(sprintf('Processing %s to %s\n', min(ix), max(ix)))
             }
  
             gr.match(query[ix, ], subject, verbose = verbose, ...)
-        })))
+        }))))
     }
 
   tmp = gr.findoverlaps(query, subject, ...)
@@ -3392,7 +3402,9 @@ gr.match = function(query, subject, max.slice = Inf, verbose = FALSE, ...)
     {
       tmp = gr2dt(tmp)[order(subject.id), ][!duplicated(query.id), ]
     }
-  out = rep(NA, length(query))
+  ## integer, so that a query with no match and a query with matches return
+  ## the same type (this used to return a logical NA vector when nothing matched)
+  out = rep(NA_integer_, length(query))
   out[tmp$query.id] = tmp$subject.id
   return(out)
 }
